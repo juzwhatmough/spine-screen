@@ -13,6 +13,9 @@ export function libraryUrl(title: string, author?: string | null): string {
   const query = [main, author?.trim()].filter(Boolean).join(" ");
   return (
     `${LIBRARY_SEARCH_URL}?ENTRY=${encodeURIComponent(query)}` +
-    "&ENTRY_NAME=BS&ENTRY_TYPE=K&SORTS=SQL_REL_BIB&NRECS=10"
+    "&ENTRY_NAME=BS&ENTRY_TYPE=K&SORTS=SQL_REL_BIB&NRECS=10" +
+    // Limit to Record format = Book (hides ebooks, audio, DVDs etc.). These
+    // parameters were copied from the library's own "refine" link.
+    "&QRY=BIBRECFMT%3A%20BK&QRYTEXT=Record%20format%3A%20Book&QFT=RECFMT&QFV=BK"
   );
 }
