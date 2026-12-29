@@ -1088,6 +1088,26 @@ footer{
 }
 .mq-quickmark:focus-visible{ outline: 2px solid var(--mq-gold); outline-offset: 3px; }
 
+/* Quiet secondary text link under a book's footer ("Check Your Library").
+   44px tall tap target; text stays small and muted so it never competes
+   with the Read it button. */
+.mq-library-link{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: -8px;
+  color: var(--mq-muted);
+  font: 600 12px var(--font-inter), Inter, sans-serif;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--mq-line-strong);
+}
+.mq-library-link:hover{ color: var(--mq-text); text-decoration-color: currentColor; }
+.mq-library-link:focus-visible{ outline: 2px solid var(--mq-gold); outline-offset: 2px; border-radius: 6px; }
+
 .mq-rating-row{
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

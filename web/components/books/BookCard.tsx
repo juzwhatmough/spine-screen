@@ -2,6 +2,7 @@
 
 import { useContext, useState, useTransition } from "react";
 import { coverUrl } from "@/lib/books/cover";
+import { libraryUrl } from "@/lib/books/libraryLink";
 import { toggleRead, setRating } from "@/lib/actions/listItems";
 import { coverColor } from "@/lib/ui/coverColor";
 import { SwipeDelete } from "@/components/ui/SwipeDelete";
@@ -164,6 +165,19 @@ export function BookCard({
           {status}
           {tick}
         </div>
+
+        {/* Link only (nothing is fetched). Hidden once the book is read. */}
+        {!done && (
+          <a
+            className="mq-library-link"
+            href={libraryUrl(item.title, item.creator)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Check Your Library for ${item.title} (opens in a new tab)`}
+          >
+            Check Your Library <span aria-hidden="true">↗</span>
+          </a>
+        )}
 
         <p className="mark-hint">Rate it — leaving the shelf in a few seconds…</p>
       </div>
