@@ -25,14 +25,14 @@ automatic seed of her existing library on first visit — 70 books, 93
 shows — no UI shown to her either way.
 
 **Shows' AI suggestions never assert a streaming platform.** There's no
-live Australian streaming-availability data source wired into this
-project (no JustWatch API or equivalent), so unlike Books' AI suggestions
-(which do carry a real author), every AI-suggested show is inserted with
-`creator: "Unconfirmed"` and `meta.unconfirmed: true`, and the card shows
-a distinct "⚠ Unconfirmed — verify streaming availability" badge instead
-of a platform name. Wiring in a real availability source is a future
-batch, explicitly out of scope here — don't have an AI suggestion assert
-a platform without one.
+model can't be trusted to know Australian availability, so unlike Books'
+AI suggestions (which do carry a real author), every AI-suggested show is
+inserted with `creator: "Unconfirmed"` and `meta.unconfirmed: true`, and
+the card shows a distinct "⚠ Unconfirmed — verify streaming availability"
+badge instead of a platform name. Never have an AI suggestion assert a
+platform. Real availability comes from TMDB's watch-provider data
+(JustWatch) via the "Check streaming" buttons — see "Manual platform
+editing" below.
 
 This project was built without a prior "Batch 1" scaffold existing — the
 Next.js app, Supabase schema, and auth were all built from scratch in the
@@ -190,20 +190,32 @@ any visual change or interactivity loss begins. `filtered` arrays in both
 `*ShelvesView` components check `leavingView(id)` for inclusion, *not*
 `animatingOut` — get this backwards and the rating race comes back.
 
-## Manual platform editing (Shows) — deliberately not AI-backed
+## Platform editing and "Check streaming" (Shows) — never AI-guessed
 
 Every show's platform (`creator`) is now editable in place from its card
 (pencil icon next to the platform name → inline `<input>` → ✓/✕ or
-Enter/Escape). This is the **only** way a platform ever changes after a
-show is added — there is intentionally no "refresh via AI" action that
-re-queries Anthropic to re-guess availability. Doing that would just
-produce a second unverifiable claim on top of the first one; the whole
-point of Shows' AI suggestions carrying an "Unconfirmed" badge (see
-above) instead of a fabricated platform is that this app doesn't assert
-streaming availability without a human behind the claim. Editing *is*
-that human-in-the-loop step, for both correcting a stale/wrong platform
-and resolving an AI suggestion's Unconfirmed badge (same action clears
-`meta.unconfirmed`, no separate resolution flow).
+Enter/Escape). There is intentionally **no "refresh via AI" action** that
+re-queries Anthropic to re-guess availability — that would just produce a
+second unverifiable claim on top of the first one. A platform changes in
+exactly two ways, both backed by a real source:
+
+1. **Manual edit** (`updateShowPlatform`) — a human typing the service.
+   It's the human-in-the-loop step for correcting a stale/wrong platform
+   and for resolving an AI suggestion's Unconfirmed badge (same action
+   clears `meta.unconfirmed`, no separate resolution flow).
+2. **Check streaming** (`refreshShowStreaming` in
+   `lib/actions/showStreaming.ts`) — looks the title up on TMDB
+   (`findTmdbId`, exact normalised title match only) and reads its
+   Australian watch-provider data (`getAuProviders`, sourced from
+   JustWatch). Real data, not a model guess. Surfaced as a bulk "↻ Check
+   streaming for N" button under the Shows filter chips (covers every
+   unconfirmed / not-streaming show, in batches of 10) and a per-show
+   button in the detail sheet. On a hit it saves the service, clears
+   `unconfirmed`, sets `currentlyStreaming: true` and stamps
+   `platformVerifiedAt`; keeps the current service if it's still listed.
+   On no hit it changes nothing (never blanks a platform) and reports
+   "not streaming in Australia" (rent/buy only) or "couldn't match".
+   Needs `TMDB_API_KEY`.
 
 `meta.platformVerifiedAt` (ISO timestamp, `lib/shows/relativeTime.ts` for
 formatting/staleness) is set on every path that gives a show a real,
@@ -267,13 +279,12 @@ Both only claim the reasonably unambiguous cases (priority-ordered checks
 Documentary alone) and leave Genre unset otherwise for the user to pick —
 never force a guess into a wrong shelf just to fill the field.
 
-**Shows' Platform field is never touched by this** — only Title/Genre
-populate from a TMDB pick. This isn't an oversight, it's explicit: TMDB's
-watch-provider data was deliberately kept out of scope here (a future
-batch, if ever), consistent with this app's broader policy of never
-asserting streaming availability without a human behind the claim (see
-"Manual platform editing" above) — pulling in provider data here would
-undermine the whole reason Shows doesn't have a "refresh via AI" button.
+**Shows' Platform field is pre-filled from TMDB's Australian
+watch-provider data** (`app/api/shows/providers/route.ts` →
+`getAuProviders`) when a TMDB result is picked, and stays editable. It's
+stamped as "checked today" only if the user confirms or edits it
+(`platformFromSuggestion` in `addManualShow`). Same data source as
+"Check streaming" above.
 
 - **Genre pre-fill**: `ShelfNav` takes an `onActiveChange(tag)` callback,
   fired from the same effect that already tracks scroll-spy `active`
