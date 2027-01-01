@@ -24,7 +24,7 @@ Both tabs give Juz (matched by `JUZ_EMAIL`) a silent,
 automatic seed of her existing library on first visit — 70 books, 93
 shows — no UI shown to her either way.
 
-**Shows' AI suggestions never assert a streaming platform.** There's no
+**Shows' AI suggestions never assert a streaming platform.** A
 model can't be trusted to know Australian availability, so unlike Books'
 AI suggestions (which do carry a real author), every AI-suggested show is
 inserted with `creator: "Unconfirmed"` and `meta.unconfirmed: true`, and
