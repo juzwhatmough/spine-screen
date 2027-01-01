@@ -8,6 +8,7 @@ import { posterUrl } from "@/lib/shows/poster";
 import { coverUrl } from "@/lib/books/cover";
 import { formatRelativeTime, isStale } from "@/lib/shows/relativeTime";
 import { toggleRead, setRating, updateShowPlatform } from "@/lib/actions/listItems";
+import { refreshShowStreaming } from "@/lib/actions/showStreaming";
 import type { ListItemRow } from "@/types/database";
 
 type Rating = ListItemRow["rating"];
@@ -105,6 +106,33 @@ export function DetailSheet({
         alert("Could not save that platform right now — please try again.");
       }
     });
+  }
+
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
+
+  async function checkStreaming() {
+    setChecking(true);
+    setCheckNote(null);
+    try {
+      const [r] = await refreshShowStreaming([item.id]);
+      if (r?.status === "updated" && r.platform) {
+        setPlatform(r.platform);
+        setVerifiedAt(new Date().toISOString());
+        setUnconfirmed(false);
+        setCheckNote(`Found on ${r.platform}.`);
+      } else if (r?.status === "none") {
+        setCheckNote("Not on any Australian streaming service right now (rent/buy only).");
+      } else if (r?.status === "not-found") {
+        setCheckNote("Couldn't match this title automatically. Edit the service by hand.");
+      } else {
+        setCheckNote("Couldn't reach the streaming lookup. Try again later.");
+      }
+    } catch {
+      setCheckNote("Something went wrong. Please try again.");
+    } finally {
+      setChecking(false);
+    }
   }
 
   function handleToggleDone() {
@@ -229,6 +257,19 @@ export function DetailSheet({
               </>
             )}
           </p>
+        </div>
+      )}
+
+      {kind === "show" && (
+        <div className="detail-check">
+          <button type="button" className="detail-check-btn" onClick={checkStreaming} disabled={checking}>
+            {checking ? "Checking…" : "↻ Check streaming now"}
+          </button>
+          {checkNote && (
+            <p className="detail-check-note" role="status">
+              {checkNote}
+            </p>
+          )}
         </div>
       )}
 

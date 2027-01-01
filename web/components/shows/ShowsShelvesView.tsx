@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShelfNav } from "@/components/books/ShelfNav";
 import { ShowShelf } from "./ShowShelf";
+import { CheckStreamingButton } from "./CheckStreamingButton";
 import { BottomNav } from "@/components/nav/BottomNav";
 import { ShelfHeader } from "@/components/nav/ShelfHeader";
 import { AddSheet } from "@/components/shared/AddSheet";
@@ -134,6 +135,16 @@ export function ShowsShelvesView({
     [statusAndSearchFiltered]
   );
 
+  // Every show with no confirmed service (ignores filters) — what the
+  // "Check streaming" button re-checks.
+  const needsCheckIds = useMemo(
+    () =>
+      shelves.flatMap((s) =>
+        s.items.filter((i) => i.meta?.unconfirmed || i.meta?.currentlyStreaming === false).map((i) => i.id)
+      ),
+    [shelves]
+  );
+
   // Stage 2: + the selected chip.
   const filtered = useMemo(() => {
     return statusAndSearchFiltered
@@ -219,6 +230,8 @@ export function ShowsShelvesView({
           </button>
         )}
       </div>
+
+      {needsCheckIds.length > 0 && <CheckStreamingButton ids={needsCheckIds} />}
 
       <ShelfNav
         shelves={filtered.map((s) => ({ id: s.id, tag: s.tag }))}
