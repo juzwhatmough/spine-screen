@@ -11,7 +11,7 @@ export type PosterLookup =
 
 // Normalise so "Mare of Easttown", "Mare Of Easttown!" and "mare of easttown"
 // all compare equal. Accents are stripped too.
-function normalise(s: string): string {
+export function normalise(s: string): string {
   return s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

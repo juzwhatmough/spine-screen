@@ -1,5 +1,6 @@
 import { mapTmdbGenresToShelf } from "./tmdbGenres";
 import { SHOW_GENRE_TAGS } from "./genres";
+import { normalise } from "./poster";
 
 export type ShowSuggestion = {
   title: string;
@@ -142,3 +143,41 @@ export async function getAuProviders(
 }
 
 type P = { provider_name?: string };
+
+// Finds a show's TMDB id from its title alone, so we can look up where it
+// streams. Conservative like findPosterPath: only an exact title match
+// counts (after normalising) — a wrong match would show the wrong service.
+export async function findTmdbId(
+  title: string
+): Promise<{ status: "found"; id: number; mediaType: "movie" | "tv" } | { status: "none" } | { status: "error" }> {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) return { status: "error" };
+  try {
+    const res = await fetch(
+      `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(
+        title
+      )}&include_adult=false`,
+      { signal: AbortSignal.timeout(6000) }
+    );
+    if (!res.ok) return { status: "error" };
+    const data: {
+      results?: Array<{
+        media_type?: string;
+        title?: string;
+        name?: string;
+        id?: number;
+        popularity?: number;
+      }>;
+    } = await res.json();
+    const wanted = normalise(title);
+    const best = (data.results ?? [])
+      .filter((r) => (r.media_type === "tv" || r.media_type === "movie") && typeof r.id === "number")
+      .filter((r) => normalise(r.title ?? r.name ?? "") === wanted)
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0];
+    return best
+      ? { status: "found", id: best.id as number, mediaType: best.media_type as "movie" | "tv" }
+      : { status: "none" };
+  } catch {
+    return { status: "error" };
+  }
+}
